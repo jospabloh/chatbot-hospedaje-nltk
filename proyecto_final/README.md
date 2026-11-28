@@ -91,7 +91,8 @@ curl -s localhost:5000/image -F file=@foto.jpg
 | `API_URL` | UI | vacío | Sin valor: modo integrado (la app levanta la API Flask en el mismo proceso, ver Despliegue). Con valor: la UI usa esa API externa |
 | `ALLOW_API_URL_OVERRIDE` | UI | vacío | Solo desarrollo local: con valor `1` y sin `API_TOKEN` muestra un campo para cambiar la URL. En la UI pública no existe ese campo |
 | `API_TOKEN` | UI y API | vacío | Si la API lo define, exige el encabezado `X-API-Token`; la UI lo envía. En modo integrado se ignora: la app genera un token aleatorio por proceso para su API embebida |
-| `RATE_LIMIT_PER_MIN` | API | 60 | Peticiones por minuto. Con token válido se cuenta por huésped (encabezado `X-Session-Id`, que la UI genera por sesión); sin token, por IP (`CF-Connecting-IP`). `/metrics` tiene su propio contador y `/health` no cuenta |
+| `RATE_LIMIT_PER_MIN` | API | 60 | Peticiones por minuto. Con token válido se cuenta por huésped (encabezado `X-Session-Id`, que la UI genera por sesión); sin token, por la IP de la conexión. `/metrics` tiene su propio contador y `/health` no cuenta |
+| `TRUSTED_PROXY_HOPS` | API | 0 | Número de proxies confiables delante de la API que agregan `X-Forwarded-For`. Con 0 se usa la IP del socket y los encabezados reenviados se ignoran (un cliente no puede rotarlos para evadir el límite). Con N se toma la IP que escribió el proxy más externo (la N-ésima desde la derecha) |
 | `LOG_LEVEL` | API | `INFO` | Nivel de logs JSON |
 | `VISION_BACKBONE` | API | `efficientnetb0` | `resnet50`, `mobilenetv2` o `efficientnetb0` |
 | `ARTIFACTS_DIR` | API | `artefactos/` | Carpeta de modelos |
