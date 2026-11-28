@@ -101,3 +101,20 @@ class ApiClient:
         data = {"texto": text, "estado": json.dumps(state or {})}
         files = {"file": (filename, photo)} if photo else None
         return self._request("POST", "/agent", lang, data=data, files=files)
+
+
+def imagen_legible(datos: bytes) -> bool:
+    """True si PIL puede abrir los bytes como imagen.
+
+    La usa la barra lateral de streamlit_app.py antes de dibujar la vista previa de la foto: con un archivo danado
+    muestra un aviso amable en lugar de un error de Python. La API vuelve a validar la foto de todos modos (415).
+    """
+    import io
+
+    from PIL import Image
+
+    try:
+        Image.open(io.BytesIO(datos)).verify()
+        return True
+    except Exception:  # noqa: BLE001 - cualquier falla de lectura significa "no legible"
+        return False

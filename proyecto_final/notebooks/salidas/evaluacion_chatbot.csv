@@ -1,0 +1,21 @@
+idioma,pregunta,intencion_esperada,intencion_clasificador,confianza,accion,intencion_final,aviso,adecuada
+es,"Buenas, ¿cuánto sale la noche para dos personas?",tarifas,tarifas,0.424,RESPONDER,tarifas,False,True
+es,¿Me pasas la dirección exacta del hospedaje?,ubicacion,ubicacion,0.793,RESPONDER,ubicacion,False,True
+es,¿Tienen wifi y agua caliente?,servicios,servicios,0.632,RESPONDER,servicios,False,True
+es,¿A qué hora es la entrada y la salida?,horarios,horarios,0.814,RESPONDER,horarios,False,True
+es,"Voy a llegar como a las 11 de la noche, ¿hay problema?",llegada_tarde,llegada_tarde,0.837,RESPONDER,llegada_tarde,False,True
+es,¿Se puede fumar dentro del apartamento?,reglas,reglas,0.739,RESPONDER,reglas,False,True
+es,"Tuve un imprevisto y ya no podré viajar, ¿puedo cancelar?",cancelacion,cancelacion,0.813,RESPONDER_Y_AVISAR,cancelacion,True,True
+es,El portón del parqueo no se abre,porton_estacionamiento,porton_estacionamiento,0.774,RESPONDER,porton_estacionamiento,False,True
+es,Necesito hablar con la dueña por favor,contactar_anfitrion,contactar_anfitrion,0.656,ESCALAR,contactar_anfitrion,True,True
+es,Hay olor a gas en la cocina,urgencia,servicios,0.486,ESCALAR_URGENTE,,True,True
+en,Hi! How much per night?,tarifas,tarifas,0.621,RESPONDER,tarifas,False,True
+en,Where exactly are you located?,ubicacion,ubicacion,0.709,RESPONDER,ubicacion,False,True
+en,Is there parking for my car?,porton_estacionamiento,porton_estacionamiento,0.776,RESPONDER,porton_estacionamiento,False,True
+en,What time can I check in?,horarios,horarios,0.773,RESPONDER,horarios,False,True
+en,"Our flight lands late, we will arrive around midnight",llegada_tarde,llegada_tarde,0.778,RESPONDER,llegada_tarde,False,True
+en,Can I bring my dog with me?,reglas,reglas,0.349,ACLARAR,reglas,False,False
+en,Do you have rooms available next weekend?,disponibilidad,disponibilidad,0.704,RESPONDER,disponibilidad,False,True
+en,The door code is not working,cerradura,cerradura,0.5,PEDIR_FOTO,cerradura,False,True
+en,Can we check out at 2 pm instead?,early_late_checkout,early_late_checkout,0.448,ESCALAR,early_late_checkout,True,True
+en,Can you recommend a good restaurant nearby?,fuera_de_alcance,saludo_cortesia,0.322,ESCALAR,fuera_de_alcance,True,True

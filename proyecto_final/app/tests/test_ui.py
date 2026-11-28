@@ -215,3 +215,10 @@ def test_la_ui_no_pide_metricas_en_cada_rerun(monkeypatch):
     app = run_app(monkeypatch, "http://api.test")
     app.sidebar.selectbox[0].select("en").run()
     assert "/metrics" not in paths
+
+
+def test_imagen_danada_no_es_legible_y_una_valida_si():
+    # la barra lateral usa imagen_legible antes de la vista previa: un archivo danado no debe romper la interfaz
+    from tests.helpers import make_image
+    assert cliente_api.imagen_legible(make_image("PNG")) and cliente_api.imagen_legible(make_image("JPEG"))
+    assert not cliente_api.imagen_legible(b"esto no es una imagen jpg") and not cliente_api.imagen_legible(b"")

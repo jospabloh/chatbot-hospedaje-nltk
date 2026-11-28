@@ -14,6 +14,7 @@ Requiere: pip install markdown pymupdf (pymupdf es opcional: metadatos), y Googl
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -68,8 +69,13 @@ def main() -> int:
     """Genera el HTML y el PDF; devuelve 0 si Chrome termino bien."""
     cuerpo = markdown.markdown(MD.read_text(encoding="utf-8"), extensions=["tables", "fenced_code", "sane_lists", "md_in_html"])
     marca = "<h2>Referencias</h2>"
-    if marca in cuerpo:   # sangria francesa en las referencias
-        cuerpo = cuerpo.replace(marca, marca + "<div class='refs'>") + "</div>"
+    if marca in cuerpo:   # sangria francesa solo en las referencias (los anexos, si hay, quedan fuera)
+        anexo = re.search(r'<div class="pb"></div>\s*<h2>Anexo', cuerpo)
+        if anexo:
+            cuerpo = (cuerpo[:anexo.start()].replace(marca, marca + "<div class='refs'>") + "</div>"
+                      + cuerpo[anexo.start():])
+        else:
+            cuerpo = cuerpo.replace(marca, marca + "<div class='refs'>") + "</div>"
     HTML.write_text(f"<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Proyecto Final</title>"
                     f"<style>{CSS}</style></head><body>{cuerpo}</body></html>", encoding="utf-8")
     comando = [CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={PDF}",
