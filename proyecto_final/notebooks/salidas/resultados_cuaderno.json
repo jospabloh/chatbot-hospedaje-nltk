@@ -1,0 +1,430 @@
+{
+ "nlp": {
+  "es": {
+   "frases": 711,
+   "n_prueba": 143,
+   "accuracy": 0.8182,
+   "f1_macro": 0.7923,
+   "f1_macro_cv": 0.7035,
+   "f1_macro_cv_std": 0.0408,
+   "cobertura_umbral": 0.8042,
+   "accuracy_cubierta": 0.887,
+   "fuera_de_alcance_bajo_umbral": 0.375
+  },
+  "en": {
+   "frases": 375,
+   "n_prueba": 75,
+   "accuracy": 0.7733,
+   "f1_macro": 0.777,
+   "f1_macro_cv": 0.7002,
+   "f1_macro_cv_std": 0.0564,
+   "cobertura_umbral": 0.72,
+   "accuracy_cubierta": 0.8333,
+   "fuera_de_alcance_bajo_umbral": 1.0
+  }
+ },
+ "chatbot": {
+  "por_idioma": {
+   "en": {
+    "preguntas": 10.0,
+    "adecuadas": 9.0,
+    "tasa_adecuada": 0.9,
+    "cobertura": 0.8,
+    "escalamiento": 0.2
+   },
+   "es": {
+    "preguntas": 10.0,
+    "adecuadas": 10.0,
+    "tasa_adecuada": 1.0,
+    "cobertura": 1.0,
+    "escalamiento": 0.3
+   },
+   "total": {
+    "preguntas": 20.0,
+    "adecuadas": 19.0,
+    "tasa_adecuada": 0.95,
+    "cobertura": 0.9,
+    "escalamiento": 0.25
+   }
+  },
+  "no_adecuadas": [
+   {
+    "pregunta": "Can I bring my dog with me?",
+    "accion": "ACLARAR",
+    "intencion_final": "reglas"
+   }
+  ]
+ },
+ "vision": {
+  "despliegue": "efficientnetb0",
+  "comparacion": {
+   "resnet50": {
+    "wiki_accuracy": 0.9744,
+    "wiki_f1_macro": 0.9749,
+    "real_accuracy": 0.8182,
+    "real_f1_macro": 0.4109,
+    "real_fuente": "cuaderno",
+    "parametros": 23587712,
+    "latencia_ms_media": 104.5,
+    "latencia_ms_p95": 120.1
+   },
+   "mobilenetv2": {
+    "wiki_accuracy": 0.8974,
+    "wiki_f1_macro": 0.8984,
+    "real_accuracy": 0.7955,
+    "real_f1_macro": 0.4421,
+    "real_fuente": "cuaderno",
+    "parametros": 2257984,
+    "latencia_ms_media": 48.8,
+    "latencia_ms_p95": 50.8
+   },
+   "efficientnetb0": {
+    "wiki_accuracy": 0.9744,
+    "wiki_f1_macro": 0.9749,
+    "real_accuracy": 0.8409,
+    "real_f1_macro": 0.5974,
+    "real_fuente": "cuaderno",
+    "parametros": 4049571,
+    "latencia_ms_media": 97.6,
+    "latencia_ms_p95": 101.8
+   }
+  },
+  "recortes_recalculados": true,
+  "galeria_publica": {
+   "n_interior": 8,
+   "aciertos_interior": 8,
+   "real_5": [
+    {
+     "predicha": "interior",
+     "confianza": 0.859
+    }
+   ]
+  },
+  "gradcam": [
+   {
+    "imagen": "Wikimedia (prueba): portón",
+    "clase": "porton",
+    "confianza": 0.995
+   },
+   {
+    "imagen": "Galería pública: recámara",
+    "clase": "interior",
+    "confianza": 0.999
+   },
+   {
+    "imagen": "Galería pública: pasillo con puerta",
+    "clase": "interior",
+    "confianza": 0.859
+   }
+  ]
+ },
+ "agente": [
+  {
+   "caso": "1. Texto en español",
+   "entrada": "¿A qué hora es el check-in?",
+   "accion": "RESPONDER",
+   "intencion_final": "horarios",
+   "decidido_por": "texto",
+   "aviso": false,
+   "ms": 12.4
+  },
+  {
+   "caso": "2. Texto en inglés",
+   "entrada": "Is there parking for my car?",
+   "accion": "RESPONDER",
+   "intencion_final": "porton_estacionamiento",
+   "decidido_por": "texto",
+   "aviso": false,
+   "ms": 3.7
+  },
+  {
+   "caso": "3. Texto ambiguo y luego foto sola",
+   "entrada": "no me abre",
+   "accion": "PEDIR_FOTO",
+   "intencion_final": "cerradura",
+   "decidido_por": "texto",
+   "aviso": false,
+   "ms": 3.2
+  },
+  {
+   "caso": "3. Texto ambiguo y luego foto sola",
+   "entrada": "(sin texto) + foto porton_por026.jpg",
+   "accion": "RESPONDER",
+   "intencion_final": "porton_estacionamiento",
+   "decidido_por": "imagen",
+   "aviso": false,
+   "ms": 101.4
+  },
+  {
+   "caso": "4. Texto y foto",
+   "entrada": "no puedo abrir esto + foto cerradura_cer128.jpg",
+   "accion": "RESPONDER",
+   "intencion_final": "cerradura",
+   "decidido_por": "texto e imagen coinciden",
+   "aviso": false,
+   "ms": 101.0
+  },
+  {
+   "caso": "5. Foto fuera del dominio (perro)",
+   "entrada": "(sin texto) + foto perro_0.jpg",
+   "accion": "ESCALAR",
+   "intencion_final": null,
+   "decidido_por": "texto",
+   "aviso": true,
+   "ms": 95.8
+  },
+  {
+   "caso": "6. Pide hablar con una persona",
+   "entrada": "Quiero hablar con una persona",
+   "accion": "ESCALAR",
+   "intencion_final": "contactar_anfitrion",
+   "decidido_por": "regla: pide humano",
+   "aviso": true,
+   "ms": 0.1
+  },
+  {
+   "caso": "7. Urgencia",
+   "entrada": "Hay humo en el cuarto",
+   "accion": "ESCALAR_URGENTE",
+   "intencion_final": null,
+   "decidido_por": "regla: urgencia",
+   "aviso": true,
+   "ms": 0.0
+  },
+  {
+   "caso": "8. Cancelación con la política real",
+   "entrada": "Quiero cancelar mi reserva, ¿me devuelven el dinero?",
+   "accion": "RESPONDER_Y_AVISAR",
+   "intencion_final": "cancelacion",
+   "decidido_por": "texto",
+   "aviso": true,
+   "ms": 3.8
+  },
+  {
+   "caso": "9. Dato sensible",
+   "entrada": "mi tarjeta es 4111 1111 1111 1111",
+   "accion": "PROTEGER_DATOS",
+   "intencion_final": null,
+   "decidido_por": "regla: datos sensibles",
+   "aviso": false,
+   "ms": 0.1
+  },
+  {
+   "caso": "10. Dos mensajes sin entender",
+   "entrada": "asdf qwer zxcv",
+   "accion": "ACLARAR",
+   "intencion_final": "saludo_cortesia",
+   "decidido_por": "texto",
+   "aviso": false,
+   "ms": 2.9
+  },
+  {
+   "caso": "10. Dos mensajes sin entender",
+   "entrada": "zxcv qwer asdf",
+   "accion": "ESCALAR",
+   "intencion_final": "saludo_cortesia",
+   "decidido_por": "texto",
+   "aviso": true,
+   "ms": 2.8
+  }
+ ],
+ "api_cliente_flask": [
+  {
+   "llamada": "GET /health",
+   "HTTP": 200,
+   "resultado": "estado ok, modelos {'intenciones': True, 'tono': False, 'vision': 'efficientnetb0'}",
+   "ms": 1.0,
+   "X-Request-ID": "f584644c9165"
+  },
+  {
+   "llamada": "POST /chat",
+   "HTTP": 200,
+   "resultado": "intencion tarifas (0.82)",
+   "ms": 4.8,
+   "X-Request-ID": "f2b939f074bd"
+  },
+  {
+   "llamada": "POST /image",
+   "HTTP": 200,
+   "resultado": "interior (0.999) con efficientnetb0",
+   "ms": 105.2,
+   "X-Request-ID": "d4611d40fab1"
+  },
+  {
+   "llamada": "POST /agent texto + foto",
+   "HTTP": 200,
+   "resultado": "RESPONDER (cerradura); traza: ['Agente', 'Capa reactiva', 'Chatbot NLP', 'Clasificador visual', 'Capa deliberativa']",
+   "ms": 104.2,
+   "X-Request-ID": "94f801663d10"
+  },
+  {
+   "llamada": "POST /agent urgencia",
+   "HTTP": 200,
+   "resultado": "ESCALAR_URGENTE (None); traza: ['Agente', 'Capa reactiva']",
+   "ms": 0.9,
+   "X-Request-ID": "8757e854c660"
+  },
+  {
+   "llamada": "GET /metrics",
+   "HTTP": 200,
+   "resultado": "peticiones 5, errores 5xx 0, por ruta ['/agent', '/chat', '/health', '/image']",
+   "ms": 1.0,
+   "X-Request-ID": "9b40e3f76512"
+  },
+  {
+   "llamada": "Error: /chat sin token",
+   "HTTP": 401,
+   "resultado": "token_invalido: Falta el token de acceso o no es valido (cabecera X-API-Toke",
+   "ms": 0.5,
+   "X-Request-ID": "4a220ba960e3"
+  },
+  {
+   "llamada": "Error: foto inválida",
+   "HTTP": 415,
+   "resultado": "imagen_corrupta: No se pudo leer la imagen: el archivo esta danado o no es un",
+   "ms": 215.9,
+   "X-Request-ID": "997b4a24f99a"
+  },
+  {
+   "llamada": "Error: foto de más de 5 MB",
+   "HTTP": 413,
+   "resultado": "archivo_demasiado_grande: La imagen excede 5 MB.",
+   "ms": 17.6,
+   "X-Request-ID": "bf710dffe85a"
+  },
+  {
+   "llamada": "Error: agente sin entrada",
+   "HTTP": 400,
+   "resultado": "entrada_vacia: Envia al menos 'texto' o una foto en 'file'.",
+   "ms": 0.8,
+   "X-Request-ID": "371734684ff5"
+  },
+  {
+   "llamada": "Error: límite de peticiones (3 por minuto, 4 llamadas)",
+   "HTTP": 429,
+   "resultado": "códigos [200, 200, 200, 429]",
+   "ms": null,
+   "X-Request-ID": null
+  }
+ ],
+ "api_integrada": {
+  "llamadas": [
+   {
+    "llamada": "GET /health",
+    "HTTP": 200,
+    "resultado": "estado ok, modelos {'intenciones': True, 'tono': False, 'vision': 'efficientnetb0'}",
+    "ms": 4.5
+   },
+   {
+    "llamada": "POST /chat (EN)",
+    "HTTP": 200,
+    "resultado": "intencion horarios (0.80)",
+    "ms": 5.3
+   },
+   {
+    "llamada": "POST /image",
+    "HTTP": 200,
+    "resultado": "interior (0.999) con efficientnetb0",
+    "ms": 108.3
+   },
+   {
+    "llamada": "POST /agent texto + foto",
+    "HTTP": 200,
+    "resultado": "RESPONDER (cerradura); traza: ['Agente', 'Capa reactiva', 'Chatbot NLP', 'Clasificador visual', 'Capa deliberativa']",
+    "ms": 105.1
+   },
+   {
+    "llamada": "Error: /agent sin token",
+    "HTTP": 401,
+    "resultado": "token_invalido: Falta el token de acceso o no es valido (cabecera X-API-Toke",
+    "ms": 1.7
+   },
+   {
+    "llamada": "Error: foto inválida",
+    "HTTP": 415,
+    "resultado": "imagen_corrupta: No se pudo leer la imagen: el archivo esta danado o no es un",
+    "ms": 2.1
+   },
+   {
+    "llamada": "GET /metrics",
+    "HTTP": 200,
+    "resultado": "peticiones 57, errores 5xx 0, por ruta ['/agent', '/chat', '/health', '/image']",
+    "ms": 2.0
+   }
+  ],
+  "latencias_cliente": {
+   "chat": {
+    "n": 30,
+    "p50_ms": 4.5,
+    "p95_ms": 4.8,
+    "media_ms": 4.5
+   },
+   "image": {
+    "n": 20,
+    "p50_ms": 103.5,
+    "p95_ms": 105.3,
+    "media_ms": 103.8
+   }
+  },
+  "metrics_por_ruta": {
+   "/agent": {
+    "max": 103.1,
+    "media": 51.6,
+    "muestras": 2,
+    "p50": 51.6,
+    "p95": 97.9
+   },
+   "/chat": {
+    "max": 3.8,
+    "media": 3.2,
+    "muestras": 31,
+    "p50": 3.1,
+    "p95": 3.4
+   },
+   "/health": {
+    "max": 0.1,
+    "media": 0.1,
+    "muestras": 1,
+    "p50": 0.1,
+    "p95": 0.1
+   },
+   "/image": {
+    "max": 106.5,
+    "media": 97.5,
+    "muestras": 23,
+    "p50": 101.4,
+    "p95": 104.6
+   },
+   "/metrics": {
+    "max": 0.5,
+    "media": 0.5,
+    "muestras": 1,
+    "p50": 0.5,
+    "p95": 0.5
+   }
+  }
+ },
+ "pytest": {
+  "codigo_salida": 0,
+  "resumen": "266 passed, 1 warning in 17.90s"
+ },
+ "url_publica": {
+  "fecha": "2026-11-28 12:34 -0600",
+  "verificaciones": [
+   {
+    "url": "https://hospedaje-asistente-ia.streamlit.app",
+    "HTTP": 200,
+    "ms": 1736,
+    "url_final": "https://hospedaje-asistente-ia.streamlit.app/",
+    "contenido": "<!doctype html> <html lang=\"en\">   <head>     <meta charset="
+   },
+   {
+    "url": "https://hospedaje-asistente-ia.streamlit.app/~/+/_stcore/health",
+    "HTTP": 200,
+    "ms": 235,
+    "url_final": "https://hospedaje-asistente-ia.streamlit.app/~/+/_stcore/health",
+    "contenido": "ok"
+   }
+  ]
+ }
+}

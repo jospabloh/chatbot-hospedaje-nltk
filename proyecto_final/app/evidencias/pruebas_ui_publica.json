@@ -1,0 +1,92 @@
+[
+ {
+  "id": "P01",
+  "caso": "Texto",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "Responde el horario de check-in (15:00) con acción Respondió",
+  "obtenido": "🥑  Check-in desde las 15:00; check-out a las 11:00. Antes de llegar, envíanos una foto de la identificación o pasaporte de cada huésped (cubriendo los datos sensibles). En tu bienvenida recibes tu código de 4 dígitos: el mismo abre el acceso peatonal y tu habitación. Pasos: 1) caseta del residencial",
+  "tiempo_ms": 9835,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P01_texto.png"
+ },
+ {
+  "id": "P02",
+  "caso": "Foto",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "Clasifica la foto y responde sin error, con su acción",
+  "obtenido": "🥑  Gracias por la foto. Le aviso a Lore para que lo revise contigo.  Acción: Pasó el caso a la anfitriona · Se avisó a la anfitriona  keyboard_arrow_right  Ver cómo decidió el asistente",
+  "tiempo_ms": 11259,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P02_foto.png"
+ },
+ {
+  "id": "P03",
+  "caso": "Texto + foto",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "Combina texto y foto y responde con su acción",
+  "obtenido": "🥑  🔐 Acceso peatonal: coloca la mano sobre el teclado para activarlo (sonará), marca tu código de 4 dígitos y presiona la palomita ✓. Tu habitación usa el mismo código. Para cerrar: desde adentro gira la perilla hasta que quede bloqueada; desde afuera jala la puerta y coloca la palma sobre el teclad",
+  "tiempo_ms": 15455,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P03_texto_y_foto.png"
+ },
+ {
+  "id": "P04",
+  "caso": "Sin entrada",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "No envía nada ni muestra error",
+  "obtenido": "mensajes antes 1, despues 1: no se envio nada y no hubo error",
+  "tiempo_ms": 12992,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P04_sin_entrada.png"
+ },
+ {
+  "id": "P05",
+  "caso": "Archivo invalido",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "Mensaje amable de imagen no válida, sin acción del agente",
+  "obtenido": "sin boton de envio; PIL.UnidentifiedImageError: This app has encountered an error. The original error message is redacted to prevent data leaks. Full error details have been recorded in the logs (if you're on Streamlit Cloud, click on 'Manage app' in the lower right of ",
+  "tiempo_ms": 10998,
+  "estado": "Falla",
+  "captura": "evidencias/capturas/P05_archivo_invalido.png"
+ },
+ {
+  "id": "P05b",
+  "caso": "Archivo invalido local",
+  "url": "http://127.0.0.1:8600",
+  "esperado": "Igual que P05, con la interfaz corregida de esta rama ejecutada en local",
+  "obtenido": "aviso en la barra lateral: Conectado al asistente; respuesta: 🥑  No pude leer esa foto. Usa una imagen JPG o PNG que no esté dañada.",
+  "tiempo_ms": 4697,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P05b_archivo_invalido_local.png"
+ },
+ {
+  "id": "P06",
+  "caso": "Foto ambigua",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "Foto fuera del dominio: no la etiqueta y pasa el caso a la anfitriona",
+  "obtenido": "🥑  No logro identificar qué muestra la foto. Le aviso a Lore para que la revise y te escriba.  Acción: Pasó el caso a la anfitriona · Se avisó a la anfitriona  keyboard_arrow_right  Ver cómo decidió el asistente",
+  "tiempo_ms": 11394,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P06_foto_ambigua.png"
+ },
+ {
+  "id": "P07",
+  "caso": "Error de API",
+  "url": "http://127.0.0.1:8599",
+  "esperado": "Indicador «Sin conexión» y aviso amable, sin traza de Python",
+  "obtenido": "barra lateral: Sin conexión con el asistente; respuesta: 🥑  No pude conectarme con el asistente. Puede que el servidor esté apagado o la dirección haya cambiado. Intenta de nuevo en un momento o escribe directamente a reservations.casaguacate@gmail.com.",
+  "tiempo_ms": 2493,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P07_error_de_api.png"
+ },
+ {
+  "id": "P08",
+  "caso": "Acceso externo",
+  "url": "https://hospedaje-asistente-ia.streamlit.app",
+  "esperado": "HTTP 200 desde un perfil nuevo e indicador «Conectado al asistente»",
+  "obtenido": "HTTP 200, titulo 'Cas'aguacate · Asistente · Streamlit', indicador: Conectado al asistente",
+  "tiempo_ms": 9016,
+  "estado": "Pasa",
+  "captura": "evidencias/capturas/P08_acceso_externo.png"
+ }
+]

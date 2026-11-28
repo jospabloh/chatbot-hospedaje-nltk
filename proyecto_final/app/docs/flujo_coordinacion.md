@@ -62,7 +62,7 @@ sequenceDiagram
 | Componente | Entrada | Salida |
 |---|---|---|
 | Capa reactiva | texto normalizado | regla activada o nada (y marca de tono molesto) |
-| Chatbot NLP | texto, idioma | intención (14), confianza, top 3 |
+| Chatbot NLP | texto, idioma | intención (15), confianza, top 3 |
 | Clasificador visual | foto 160x160 | clase (cerradura, porton, caseta, controles, interior, otro), confianza, top 3 |
 | Capa deliberativa | salidas anteriores + estado | acción, intención final, quién decidió, motivo |
 | Base de conocimiento | intención final, texto, idioma | texto de respuesta (sin códigos de acceso ni claves) |
