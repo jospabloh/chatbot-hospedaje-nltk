@@ -19,7 +19,7 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import api_integrada  # noqa: E402
-from cliente_api import ApiClient  # noqa: E402
+from cliente_api import ERRORS, ApiClient, imagen_legible  # noqa: E402
 
 
 def setting(name: str, default: str = "") -> str:
@@ -100,7 +100,7 @@ TEXTS = {
 
 FLOW = """digraph G { rankdir=LR; node [shape=box, style="rounded,filled", fontname="Helvetica", fillcolor="#eef3ee"];
  huesped [label="Huésped\\n(texto + foto)"]; ui [label="Streamlit\\n(interfaz)"]; api [label="Flask API\\n/agent"]; reactiva [label="Capa reactiva\\nreglas de seguridad", fillcolor="#fbe3e0"];
- nlp [label="Chatbot NLP\\nTF-IDF + SVM"]; vis [label="Clasificador visual\\nMobileNetV2"]; delib [label="Capa deliberativa\\nestado + política", fillcolor="#fff2cc"]; kb [label="Base de conocimiento\\n(datos reales)"];
+ nlp [label="Chatbot NLP\\nTF-IDF + SVM"]; vis [label="Clasificador visual\\nEfficientNetB0"]; delib [label="Capa deliberativa\\nestado + política", fillcolor="#fff2cc"]; kb [label="Base de conocimiento\\n(datos reales)"];
  huesped -> ui -> api -> reactiva; reactiva -> nlp [label="si no hay regla"]; reactiva -> vis [label="si hay foto"]; nlp -> delib; vis -> delib; delib -> kb; kb -> api [label="respuesta + traza"]; api -> ui; }"""
 
 
@@ -176,7 +176,7 @@ def send(text: str, photo, t: dict, lang: str) -> None:
 
 def render_message(message: dict, t: dict) -> None:
     with st.chat_message(message["role"], avatar="🥑" if message["role"] == "assistant" else None):
-        if message.get("photo"):
+        if message.get("photo") and imagen_legible(message["photo"]):   # un archivo danado no se dibuja
             st.image(message["photo"], width=220)
         if message.get("error"):
             st.warning(message["content"])
@@ -199,7 +199,10 @@ def sidebar(t: dict) -> None:
         st.file_uploader(t["photo"], type=["jpg", "jpeg", "png"], help=t["photo_help"], key=f"photo_{st.session_state['uploader_key']}")
         photo = st.session_state.get(f"photo_{st.session_state['uploader_key']}")
         if photo is not None:
-            st.image(photo, width="stretch")
+            if imagen_legible(photo.getvalue()):
+                st.image(photo, width="stretch")
+            else:   # archivo danado: aviso amable en vez de un error; si se envia, la API responde 415 con su mensaje
+                st.warning(ERRORS[st.session_state["lang"]]["415"])
             if st.button(t["send_photo"], width="stretch"):
                 send("", photo, t, st.session_state["lang"])
                 st.rerun()
