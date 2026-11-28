@@ -207,7 +207,7 @@ Las pruebas de navegador de la sección 10.3 encontraron un defecto: al adjuntar
 
 ## 8. API REST
 
-La API (`app/casaguacate/api.py`, entrada `app/servidor.py`) expone cinco endpoints (tabla 5). Las entradas se validan antes de los modelos: texto de hasta 500 caracteres; imágenes jpg, jpeg o png de hasta 5 MB, con lado mínimo de 32 píxeles y a lo más 25 millones de píxeles, verificando el formato real y no solo la extensión. Toda falla regresa como JSON con un código estable, un mensaje en español y el identificador de la petición (encabezado `X-Request-ID`); manejadores de errores evitan que el cliente reciba una traza de Python. Si se define `API_TOKEN`, la API exige `X-API-Token` y lo compara en tiempo constante. El límite de peticiones (60 por minuto) se cuenta por huésped con token válido y por IP sin él, porque en el modo integrado todas las peticiones llegan de la misma dirección local. Los registros son JSON y no contienen el texto del huésped.
+La API (`app/casaguacate/api.py`, entrada `app/servidor.py`) expone cinco endpoints (tabla 5). Las entradas se validan antes de los modelos: texto de hasta 500 caracteres; imágenes jpg, jpeg o png de hasta 5 MB, con lado mínimo de 32 píxeles y a lo más 25 millones de píxeles, verificando el formato real y no solo la extensión. Toda falla regresa como JSON con un código estable, un mensaje en español y el identificador de la petición (encabezado `X-Request-ID`); manejadores de errores evitan que el cliente reciba una traza de Python. Si se define `API_TOKEN`, la API exige `X-API-Token` y lo compara en tiempo constante. El límite de peticiones (60 por minuto) se cuenta por huésped con token válido y, sin él, por la IP de la conexión (`X-Forwarded-For` solo cuenta detrás de un proxy declarado en `TRUSTED_PROXY_HOPS`), porque en el modo integrado todas las peticiones llegan de la misma dirección local. Los registros son JSON y no contienen el texto del huésped.
 
 **Tabla 5.** Endpoints y su verificación en el cuaderno (sección 5, cliente de pruebas de Flask con los modelos reales). Fuente: cuaderno y `proyecto_final/README.md`.
 
@@ -252,7 +252,7 @@ Las métricas de clasificación están en las tablas 2 (intenciones) y 4 (visió
 
 ### 10.2 Pruebas automatizadas
 
-La suite de pytest tiene 266 pruebas que pasan en 17.90 s (cuaderno, sección 6; `notebooks/salidas/pytest_cuaderno.txt`), organizadas por módulo: reglas (69), agente (45), API (36), interfaz (29), horarios (27), validación (22), modo integrado (12), modelos reales (21) y regresión contra el Avance 2 (5). Las pruebas con modelos reales llevan la marca `modelos` para omitirlas sin TensorFlow. Las pruebas del Avance 1 dan el mismo resultado antes y después de la integración (`pruebas_avance1_antes.txt` y `pruebas_avance1_despues.txt`).
+La suite de pytest tiene 274 pruebas que pasan (`app/evidencias/pruebas_pytest.txt`), organizadas por módulo: reglas (69), agente (45), API (42), interfaz (29), horarios (27), validación (22), modo integrado (14), modelos reales (21) y regresión contra el Avance 2 (5). El cuaderno (sección 6) ejecutó las 266 previas a dos correcciones de seguridad de la revisión de código, cada una con sus pruebas: el límite de peticiones ya no confía en encabezados reenviados que el cliente puede rotar, salvo detrás de un proxy confiable declarado, y las reglas de seguridad se evalúan antes de exigir la visión, así que una urgencia con foto recibe `ESCALAR_URGENTE` aunque el clasificador visual no esté disponible. Las pruebas con modelos reales llevan la marca `modelos` para omitirlas sin TensorFlow. Las pruebas del Avance 1 dan el mismo resultado antes y después de la integración (`pruebas_avance1_antes.txt` y `pruebas_avance1_despues.txt`).
 
 ### 10.3 Evidencias de pruebas de la aplicación integrada
 
@@ -266,17 +266,17 @@ La matriz de pruebas se ejecutó con Playwright (Chromium sin interfaz y un perf
 | P02 Foto | Foto de una sala, sin texto | Respuesta sin error con su acción | «Gracias por la foto. Le aviso a Lore…», pasó el caso a la anfitriona | 11.3 s | Pasa |
 | P03 Texto + foto | «no puedo abrir esto» + cerradura | Combina ambos y responde | Instrucciones del acceso peatonal y la cerradura | 15.5 s | Pasa |
 | P04 Sin entrada | Enter con el campo vacío | No envía nada ni falla | Mensajes antes 1, después 1, sin error | 13.0 s | Pasa |
-| P05 Archivo inválido | Archivo dañado con extensión .jpg | Aviso amable | Error de Python en la vista previa (`UnidentifiedImageError`) | 11.0 s | Falla |
-| P05b Archivo inválido (local, corregido) | Igual que P05, con la corrección de esta entrega | Aviso amable | «No pude leer esa foto. Usa una imagen JPG o PNG que no esté dañada.» | 4.7 s | Pasa |
+| P05 Archivo inválido | Archivo dañado «danada.jpg» (manual en Chrome, tras integrar) | Aviso amable | «No pude leer esa foto. Usa una imagen JPG o PNG que no esté dañada.», sin error de Python; límite «Limit 5MB per file» | manual | Pasa |
+| P05b Archivo inválido (local, previa) | Igual que P05, antes de integrar la corrección | Aviso amable | El mismo aviso amable | 4.7 s | Pasa |
 | P06 Foto ambigua | Foto de un perro | No la etiqueta y escala | «No logro identificar qué muestra la foto. Le aviso a Lore…» | 11.4 s | Pasa |
 | P07 Error de API (local) | API inalcanzable | «Sin conexión» y aviso amable | Indicador «Sin conexión» y «No pude conectarme con el asistente…» | 2.5 s | Pasa |
 | P08 Acceso desde URL externa | Perfil nuevo, URL pública | HTTP 200 y «Conectado» | HTTP 200, título de la app, «Conectado al asistente» | 9.0 s | Pasa |
 
-En la URL pública pasaron 7 de 8 casos. P05 falló y es un hallazgo real: la corrección está en el código de esta entrega y pasa en local (P05b), pero la URL pública la mostrará solo después de integrar la rama, momento en que repetiré P05 contra la nube. El cuaderno verificó además la URL pública por HTTP (200 en la página y «ok» en `/~/+/_stcore/health`).
+En la URL pública pasaron 8 de 8 casos. P05 falló en la primera corrida automática (error de Python `UnidentifiedImageError` en la vista previa) y fue un hallazgo real: se corrigió con una prueba nueva, pasó en local (P05b) y, tras integrar la rama, se repitió en la nube el 28 de noviembre a las 13:15, en Chrome y con un archivo dañado inyectado al campo de carga. El cuaderno verificó además la URL pública por HTTP (200 en la página y «ok» en `/~/+/_stcore/health`).
 
 <figure>
 <img src="../app/evidencias/mosaico_pruebas.png" alt="Capturas de las pruebas de la interfaz" style="max-height:8cm">
-<figcaption><strong>Figura 8.</strong> Capturas P01 a P08 de la matriz de pruebas (recortadas a la zona de conversación). Originales en <code>app/evidencias/capturas/</code>.</figcaption>
+<figcaption><strong>Figura 8.</strong> Capturas P01 a P08 de la matriz de pruebas (recortadas a la zona de conversación); la de P05 es la de la primera corrida, con el error ya corregido. Originales en <code>app/evidencias/capturas/</code>.</figcaption>
 </figure>
 
 ### 10.4 Análisis de desempeño, escalabilidad y mantenibilidad
@@ -285,7 +285,7 @@ En la URL pública pasaron 7 de 8 casos. P05 falló y es un hallazgo real: la co
 
 **Escalabilidad.** Con unos 104 ms por foto, un proceso atiende del orden de 9 a 10 imágenes por segundo en serie y cientos de mensajes de texto; es una estimación a partir de las latencias medidas, no una prueba de carga. Como la conversación viaja con la petición, la API puede replicarse sin sesiones pegajosas; lo impiden solo los contadores y el limitador en memoria, que habría que mover a un almacén compartido como Redis. La memoria pico de EfficientNetB0 (378 MB) fija el tamaño mínimo de la máquina; MobileNetV2 bajaría la latencia a 48.8 ms con la pérdida de exactitud ya medida. El tope de 5 MB, el de 25 millones de píxeles y el límite de 60 peticiones por minuto acotan el costo por petición (verificados con 413 y 429 en el cuaderno).
 
-**Mantenibilidad.** El código está en módulos de una responsabilidad (configuración, texto, visión, reglas, agente, conocimiento, validación, métricas y API), con umbrales en un solo archivo y variables de entorno. Las dependencias están fijadas y el cuaderno reproduce exactamente las métricas del texto y las de visión a la cuarta cifra. Las 266 pruebas y la regresión protegen el comportamiento: cuando la matriz de navegador encontró el defecto de P05, la corrección entró con una prueba nueva. Actualizar una tarifa no requiere reentrenar, porque la base de conocimiento tiene una sola fuente.
+**Mantenibilidad.** El código está en módulos de una responsabilidad (configuración, texto, visión, reglas, agente, conocimiento, validación, métricas y API), con umbrales en un solo archivo y variables de entorno. Las dependencias están fijadas y el cuaderno reproduce exactamente las métricas del texto y las de visión a la cuarta cifra. Las 274 pruebas y la regresión protegen el comportamiento: cuando la matriz de navegador encontró el defecto de P05, la corrección entró con una prueba nueva. Actualizar una tarifa no requiere reentrenar, porque la base de conocimiento tiene una sola fuente.
 
 ## 11. Consideraciones éticas
 
@@ -297,11 +297,11 @@ En la URL pública pasaron 7 de 8 casos. P05 falló y es un hallazgo real: la co
 
 ## 12. Conclusiones
 
-El proyecto cumplió su objetivo: una aplicación web pública que atiende el check-in integrando un chatbot bilingüe, un clasificador visual y un agente híbrido, con un flujo documentado, una API con manejo de errores, 266 pruebas que pasan, un cuaderno que reproduce las métricas y evidencias de pruebas y despliegue. Tres aprendizajes resumen el trabajo. En un servicio con consecuencias reales, lo más importante es lo que ocurre cuando el modelo duda: la capa reactiva, el umbral, la clase «otro» y el escalamiento aportan más seguridad que un punto de exactitud. Las métricas deben leerse con su contexto: el 0.841 con fotos reales es honesto solo si se dice que son 44, con 25 interiores. Y las pruebas de punta a punta encuentran lo que las unitarias no ven, como el archivo dañado de P05.
+El proyecto cumplió su objetivo: una aplicación web pública que atiende el check-in integrando un chatbot bilingüe, un clasificador visual y un agente híbrido, con un flujo documentado, una API con manejo de errores, 274 pruebas que pasan, un cuaderno que reproduce las métricas y evidencias de pruebas y despliegue. Tres aprendizajes resumen el trabajo. En un servicio con consecuencias reales, lo más importante es lo que ocurre cuando el modelo duda: la capa reactiva, el umbral, la clase «otro» y el escalamiento aportan más seguridad que un punto de exactitud. Las métricas deben leerse con su contexto: el 0.841 con fotos reales es honesto solo si se dice que son 44, con 25 interiores. Y las pruebas de punta a punta encuentran lo que las unitarias no ven, como el archivo dañado de P05.
 
 ### 12.1 Limitaciones
 
-El aviso a la anfitriona se marca y se registra, pero ningún canal lo entrega. Hay pocas fotos reales y de un dominio distinto al de uso, y un corpus pequeño de un solo autor. No hay conversaciones reales; las métricas salen de frases redactadas. El asistente no consulta la tarifa de la reserva en plataformas. Hay una sola propiedad, métricas en memoria y ninguna prueba de carga. La API no tiene URL pública propia y comparte recursos con la interfaz, sin medición dentro del contenedor. La corrección de P05 llega a la URL pública solo al integrar esta rama.
+El aviso a la anfitriona se marca y se registra, pero ningún canal lo entrega. Hay pocas fotos reales y de un dominio distinto al de uso, y un corpus pequeño de un solo autor. No hay conversaciones reales; las métricas salen de frases redactadas. El asistente no consulta la tarifa de la reserva en plataformas. Hay una sola propiedad, métricas en memoria y ninguna prueba de carga. La API no tiene URL pública propia y comparte recursos con la interfaz, sin medición dentro del contenedor.
 
 ### 12.2 Plan de mejoras futuras
 
@@ -379,7 +379,7 @@ El cuaderno `proyecto_final/notebooks/Proyecto_Final_Jose_Pablo_Herrera_Fernande
 | 3. Visión | Tres backbones, matriz, Grad-CAM, galería pública | EfficientNetB0: 0.974 Wikimedia, 0.841 recortes; galería: 8 de 8 interiores |
 | 4. Agente | Diez casos con traza | Acción esperada en los diez casos (tabla A2) |
 | 5. API | Cliente de Flask y API integrada en loopback | 200 en los 5 endpoints; 401, 415, 413, 400 y 429 en los errores; `/chat` p95 4.8 ms, `/image` p95 105.3 ms |
-| 6. Pruebas | pytest completo | 266 aprobadas en 17.90 s |
+| 6. Pruebas | pytest completo | 266 aprobadas en 17.90 s (274 tras las correcciones de seguridad, sección 10.2) |
 | 7. URL pública | GET a la app y a su punto de salud | HTTP 200 y «ok» |
 
 **Tabla A2.** Casos del agente ejecutados en el cuaderno (sección 4).

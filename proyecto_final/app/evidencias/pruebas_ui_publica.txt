@@ -10,3 +10,8 @@ P07 | Error de API | http://127.0.0.1:8599 | esperado: Indicador «Sin conexión
 P08 | Acceso externo | https://hospedaje-asistente-ia.streamlit.app | esperado: HTTP 200 desde un perfil nuevo e indicador «Conectado al asistente» | obtenido: HTTP 200, titulo 'Cas'aguacate · Asistente · Streamlit', indicador: Conectado al asistente | 9016 ms | Pasa
 
 8 de 9 casos pasan
+
+Verificacion posterior en la nube, manual en Chrome, 2026-11-28 13:15 -0600 (tras integrar la correccion de P05)
+P05 | Archivo invalido | https://hospedaje-asistente-ia.streamlit.app | esperado: Mensaje amable de imagen no válida, sin acción del agente | obtenido: con un archivo dañado (danada.jpg) inyectado al campo de carga, la app mostró «No pude leer esa foto. Usa una imagen JPG o PNG que no esté dañada.», sin error de Python, con el límite «Limit 5MB per file» | manual | Pasa
+
+Con esta verificacion pasan los 8 casos en la URL publica (P05b y P07 son locales)
