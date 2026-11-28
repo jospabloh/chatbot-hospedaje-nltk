@@ -25,6 +25,7 @@ from werkzeug.exceptions import HTTPException
 from . import config
 from .agente import HybridAgent, Services, VisionUnavailable, answer_text, vision_available
 from .metricas import Metrics
+from .reglas import check_blocking
 from .texto import detect_language
 from .validacion import ApiError, validate_image, validate_lang, validate_state, validate_text
 
@@ -72,27 +73,52 @@ class RateLimiter:
             return True
 
 
-def client_id() -> str:
-    forwarded = request.headers.get("CF-Connecting-IP") or request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    return forwarded or request.remote_addr or "desconocido"
+def client_id(trusted_hops: int = 0) -> str:
+    """Client address used as the rate-limit identity (before_request in create_app, via rate_key and /metrics).
+
+    By default it is the socket address (request.remote_addr): forwarded headers are written by the client and
+    could be rotated to dodge the limit. Only when TRUSTED_PROXY_HOPS > 0 (the operator declares how many proxies
+    in front of the API append to X-Forwarded-For) the address added by the outermost trusted proxy is used, that
+    is the entry `trusted_hops` places from the right. A shorter chain than declared falls back to the socket.
+    CF-Connecting-IP is never read: through a Cloudflare tunnel the same client address arrives in X-Forwarded-For.
+    """
+    if trusted_hops > 0:
+        chain = [part.strip() for header in request.headers.getlist("X-Forwarded-For")
+                 for part in header.split(",") if part.strip()]
+        if len(chain) >= trusted_hops:
+            return chain[-trusted_hops]
+    return request.remote_addr or "desconocido"
+
+
+def decided_by_safety_rules(text: str) -> bool:
+    """True when a blocking rule of the reactive layer (urgency, sensitive data, asks for a human, host policy,
+    out of scope) decides the message by itself, so the photo is not needed.
+
+    Used by POST /agent: when vision is unavailable, such a message (for example "hay un incendio" with a photo)
+    still reaches the agent and gets its decision (ESCALAR_URGENTE with the 911 instructions) instead of a 503.
+    """
+    return bool(text) and check_blocking(text) is not None
 
 
 SESSION_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
-def rate_key(token_validated: bool) -> str:
+def rate_key(token_validated: bool, trusted_hops: int = 0) -> str:
     """Rate-limit key. Behind a shared front end (Streamlit Cloud) every guest has the same IP, so with a valid
-    access token the UI's per-guest session id is used; without a token the id is not trusted and the IP is used."""
+    access token the UI's per-guest session id is used; without a token the id is not trusted and the client
+    address from client_id (socket, or trusted proxy chain) is used."""
     session_id = request.headers.get("X-Session-Id", "")
     if token_validated and SESSION_ID.match(session_id):
         return "s:" + session_id
-    return client_id()
+    return client_id(trusted_hops)
 
 
 def create_app(services: Services | None = None, settings: dict | None = None) -> Flask:
     configure_logging()
     app = Flask(__name__)
-    cfg = {"API_TOKEN": config.API_TOKEN, "RATE_LIMIT_PER_MIN": config.RATE_LIMIT_PER_MIN, **(settings or {})}
+    cfg = {"API_TOKEN": config.API_TOKEN, "RATE_LIMIT_PER_MIN": config.RATE_LIMIT_PER_MIN,
+           "TRUSTED_PROXY_HOPS": config.TRUSTED_PROXY_HOPS, **(settings or {})}
+    hops = max(0, int(cfg["TRUSTED_PROXY_HOPS"]))
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_IMAGE_BYTES + 256 * 1024
     app.config["JSON_AS_ASCII"] = False
     app.json.ensure_ascii = False
@@ -115,7 +141,8 @@ def create_app(services: Services | None = None, settings: dict | None = None) -
         token = cfg["API_TOKEN"]
         if token and not hmac.compare_digest(request.headers.get("X-API-Token", ""), token):
             raise ApiError(401, "token_invalido", "Falta el token de acceso o no es valido (cabecera X-API-Token).")
-        chosen, key = (read_limiter, "m:" + client_id()) if request.path == "/metrics" else (limiter, rate_key(bool(token)))
+        chosen, key = ((read_limiter, "m:" + client_id(hops)) if request.path == "/metrics"
+                       else (limiter, rate_key(bool(token), hops)))
         if not chosen.allow(key):
             metrics.count("limite_de_peticiones", "excedido")
             raise ApiError(429, "demasiadas_peticiones", "Demasiadas peticiones. Espera un minuto e intenta de nuevo.")
@@ -216,9 +243,9 @@ def create_app(services: Services | None = None, settings: dict | None = None) -
         img = uploaded_image() if not request.is_json else None
         if not text and img is None:
             raise ApiError(400, "entrada_vacia", "Envia al menos 'texto' o una foto en 'file'.")
-        if img is not None and not vision_available(services):
+        if img is not None and not vision_available(services) and not decided_by_safety_rules(text):
             raise ApiError(503, "modelo_no_disponible", VISION_UNAVAILABLE)
-        result = agent.run(text, img, state)
+        result = agent.run(text, img, state)   # without vision the agent skips the photo; a blocking rule decides first
         decision = result.as_dict()
         metrics.count("accion", result.action)
         metrics.count("idioma", result.lang)

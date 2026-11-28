@@ -190,10 +190,57 @@ def test_metrics_no_consume_el_limite_del_chat(services):
 
 def test_limite_de_peticiones_por_cliente(services):
     client = create_app(services, {"RATE_LIMIT_PER_MIN": 3}).test_client()
-    codes = [client.post("/chat", json={"texto": "hola"}, headers={"CF-Connecting-IP": "1.2.3.4"}).status_code for _ in range(5)]
+    codes = [client.post("/chat", json={"texto": "hola"}, environ_base={"REMOTE_ADDR": "1.2.3.4"}).status_code for _ in range(5)]
     assert codes == [200, 200, 200, 429, 429]
-    assert client.post("/chat", json={"texto": "hola"}, headers={"CF-Connecting-IP": "5.6.7.8"}).status_code == 200
+    assert client.post("/chat", json={"texto": "hola"}, environ_base={"REMOTE_ADDR": "5.6.7.8"}).status_code == 200
     assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("header", ["X-Forwarded-For", "CF-Connecting-IP"])
+def test_sin_proxy_confiable_rotar_encabezados_reenviados_no_evade_el_limite(services, header):
+    # by default the socket address is the identity: a client inventing forwarded addresses still gets its 429
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 2}).test_client()
+    codes = [client.post("/chat", json={"texto": "hola"}, headers={header: f"10.0.0.{i}"},
+                         environ_base={"REMOTE_ADDR": "7.7.7.7"}).status_code for i in range(4)]
+    assert codes == [200, 200, 429, 429]
+
+
+def test_con_proxy_confiable_se_respeta_la_ip_que_agrega_el_proxy(services):
+    # TRUSTED_PROXY_HOPS=1: the last X-Forwarded-For entry is the one the trusted proxy wrote
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 2, "TRUSTED_PROXY_HOPS": 1}).test_client()
+
+    def chat(forwarded):
+        return client.post("/chat", json={"texto": "hola"}, headers={"X-Forwarded-For": forwarded},
+                           environ_base={"REMOTE_ADDR": "10.0.0.1"}).status_code
+    assert [chat("8.8.8.8") for _ in range(3)] == [200, 200, 429]
+    assert chat("9.9.9.9") == 200                                       # another real client behind the same proxy
+    assert [chat(f"1.1.1.{i}, 8.8.8.8") for i in range(2)] == [429, 429]   # spoofed entries on the left are ignored
+
+
+def test_con_proxy_confiable_y_cadena_corta_se_usa_la_ip_del_socket(services):
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 1, "TRUSTED_PROXY_HOPS": 2}).test_client()
+    codes = [client.post("/chat", json={"texto": "hola"}, headers={"X-Forwarded-For": f"3.3.3.{i}"},
+                         environ_base={"REMOTE_ADDR": "10.0.0.2"}).status_code for i in range(2)]
+    assert codes == [200, 429]
+
+
+def test_urgencia_con_foto_sin_vision_responde_escalar_urgente(services, png_bytes):
+    # the reactive safety rules decide before the photo is needed: no 503 for an emergency
+    services.vision = None
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 0}).test_client()
+    response = post_agent(client, "hay un incendio", png_bytes)
+    body = response.get_json()
+    assert response.status_code == 200 and body["decision"]["accion"] == "ESCALAR_URGENTE"
+    assert body["decision"]["avisar_anfitriona"] is True and "911" in body["decision"]["respuesta"]
+
+
+def test_foto_sola_sin_vision_devuelve_503(services, png_bytes):
+    services.vision = None
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 0}).test_client()
+    response = post_agent(client, "", png_bytes)
+    assert response.status_code == 503 and response.get_json()["error"]["codigo"] == "modelo_no_disponible"
+    response = post_agent(client, "no me abre la puerta", png_bytes)     # needs the photo classified: still 503
+    assert response.status_code == 503
 
 
 def test_el_log_no_contiene_el_texto_del_huesped(client):

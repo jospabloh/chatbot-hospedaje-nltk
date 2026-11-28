@@ -36,5 +36,6 @@ def env_int(name: str, default: int) -> int:
 
 API_TOKEN = os.environ.get("API_TOKEN", "")                 # empty = no token required
 RATE_LIMIT_PER_MIN = env_int("RATE_LIMIT_PER_MIN", 60)      # per client; 0 disables the limit
+TRUSTED_PROXY_HOPS = max(0, env_int("TRUSTED_PROXY_HOPS", 0))  # proxies that append X-Forwarded-For; 0 = socket address
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 VISION_BACKBONE = os.environ.get("VISION_BACKBONE", "")     # empty = the one chosen in vision_meta.json

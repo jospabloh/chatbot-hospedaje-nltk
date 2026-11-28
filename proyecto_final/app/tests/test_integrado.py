@@ -61,6 +61,20 @@ def test_la_api_embebida_aplica_limite_de_peticiones():
         api.stop()
 
 
+def test_modo_integrado_cuenta_por_huesped_y_rotar_x_forwarded_for_no_evade():
+    # all guests reach the embedded API from 127.0.0.1: with the token each session id has its own budget,
+    # and a forwarded address invented by the caller is not a new identity
+    api = api_integrada.start_embedded_api(fake_services(), rate_limit_per_min=2)
+    try:
+        def chat(session_id, forwarded):
+            headers = {"X-API-Token": api.token, "X-Session-Id": session_id, "X-Forwarded-For": forwarded}
+            return requests.post(api.url + "/chat", json={"texto": "hola"}, headers=headers, timeout=10).status_code
+        assert [chat("huesped-aaaa", f"10.0.0.{i}") for i in range(3)] == [200, 200, 429]
+        assert [chat("huesped-bbbb", "10.0.0.9") for _ in range(2)] == [200, 200]
+    finally:
+        api.stop()
+
+
 # ---------------------------------------------------------------- Streamlit app
 streamlit_testing = pytest.importorskip("streamlit.testing.v1")
 
@@ -194,3 +208,24 @@ def test_vision_perezosa_que_falla_dentro_del_agente_devuelve_503(monkeypatch, p
     response = client.post("/agent", data={"texto": "no abre la puerta", "file": (io.BytesIO(png_bytes), "a.png")},
                            content_type="multipart/form-data")
     assert response.status_code == 503 and response.get_json()["error"]["codigo"] == "modelo_no_disponible"
+
+
+def test_vision_perezosa_que_falla_no_bloquea_la_urgencia(monkeypatch, png_bytes):
+    """Once the lazy vision is marked unavailable, an emergency with a valid photo still gets ESCALAR_URGENTE."""
+    import io
+
+    from casaguacate import vision
+    from casaguacate.api import create_app
+    from casaguacate.servicios import LazyVision
+
+    def failing_load(cls, directory=None):
+        raise OSError("sin red")
+
+    monkeypatch.setattr(vision.ImageClassifier, "load", classmethod(failing_load))
+    services = Services(intents=FakeIntents(dict(DEFAULT_TABLE)), vision=LazyVision())
+    client = create_app(services, {"RATE_LIMIT_PER_MIN": 0}).test_client()
+    first = client.post("/image", data={"file": (io.BytesIO(png_bytes), "a.png")}, content_type="multipart/form-data")
+    assert first.status_code == 503                                       # the load failed: vision is unavailable
+    response = client.post("/agent", data={"texto": "hay un incendio", "file": (io.BytesIO(png_bytes), "a.png")},
+                           content_type="multipart/form-data")
+    assert response.status_code == 200 and response.get_json()["decision"]["accion"] == "ESCALAR_URGENTE"
